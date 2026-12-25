@@ -76,11 +76,11 @@ async fn test_crate_deleted_during_upload() {
 
     let during_upload = delete_crate(&owner);
     let response = publish_with_paused_upload(&other_user, "2.0.0", during_upload).await;
-    assert_snapshot!(response.status(), @"200 OK");
+    assert_snapshot!(response.status(), @"409 Conflict");
+    assert_snapshot!(response.text(), @r#"{"errors":[{"detail":"crate `bar` was deleted by another request during the upload"}]}"#);
 
     let response = other_user.get::<()>(OWNERS_URL).await;
-    assert_snapshot!(response.status(), @"200 OK");
-    assert_that!(response.text(), contains_substring(r#""login":"other""#));
+    assert_snapshot!(response.status(), @"404 Not Found");
 }
 
 /// The crate does not exist when the upload starts. Another user then creates
@@ -128,8 +128,8 @@ async fn test_crate_deleted_during_trustpub_upload() -> anyhow::Result<()> {
 
     let during_upload = delete_crate(&owner);
     let response = publish_with_paused_upload(&trustpub_client, "2.0.0", during_upload).await;
-    assert_snapshot!(response.status(), @"404 Not Found");
-    assert_snapshot!(response.text(), @r#"{"errors":[{"detail":"Not Found"}]}"#);
+    assert_snapshot!(response.status(), @"409 Conflict");
+    assert_snapshot!(response.text(), @r#"{"errors":[{"detail":"crate `bar` was deleted by another request during the upload"}]}"#);
 
     let response = owner.get::<()>(OWNERS_URL).await;
     assert_snapshot!(response.status(), @"404 Not Found");
@@ -147,7 +147,8 @@ async fn test_crate_created_during_upload() {
         user.publish_crate(pb).await.good();
     })
     .await;
-    assert_snapshot!(response.status(), @"200 OK");
+    assert_snapshot!(response.status(), @"409 Conflict");
+    assert_snapshot!(response.text(), @r#"{"errors":[{"detail":"crate `bar` was created by another request during the upload, please try again"}]}"#);
 }
 
 /// A token that can only create new crates publishes the first two versions of a
@@ -163,5 +164,6 @@ async fn test_crate_created_during_upload_with_publish_new_token() {
         token.publish_crate(pb).await.good();
     })
     .await;
-    assert_snapshot!(response.status(), @"200 OK");
+    assert_snapshot!(response.status(), @"409 Conflict");
+    assert_snapshot!(response.text(), @r#"{"errors":[{"detail":"crate `bar` was created by another request during the upload, please try again"}]}"#);
 }

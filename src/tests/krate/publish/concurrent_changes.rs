@@ -96,11 +96,11 @@ async fn test_crate_created_and_deleted_during_upload() {
         delete_crate(&owner).await;
     })
     .await;
-    assert_snapshot!(response.status(), @"200 OK");
+    assert_snapshot!(response.status(), @"400 Bad Request");
+    assert_that!(response.text(), contains_substring("was recently deleted"));
 
     let response = other_user.get::<()>(OWNERS_URL).await;
-    assert_snapshot!(response.status(), @"200 OK");
-    assert_that!(response.text(), contains_substring(r#""login":"other""#));
+    assert_snapshot!(response.status(), @"404 Not Found");
 }
 
 /// The owner deletes the crate while a Trusted Publishing token uploads a new

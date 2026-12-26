@@ -10,7 +10,7 @@ pub fn is_success() -> SuccessMatcher {
 pub struct SuccessMatcher;
 
 impl Matcher<StatusCode> for SuccessMatcher {
-    fn matches(&self, actual: StatusCode) -> MatcherResult {
+    fn matches(&self, actual: &StatusCode) -> MatcherResult {
         actual.is_success().into()
     }
 
